@@ -133,17 +133,16 @@ app.get('/api/v1/leaderboard', async (_req, res) => {
   try {
     if (leaderboardCol) {
       const entries = await leaderboardCol
-        .find({}, { projection: { _id: 0, userId: 0 } })
-        .sort({ embers: -1, level: -1 })
+        .find({}, { projection: { _id: 0 } })
+        .sort({ prestige: -1, embers: -1, level: -1 })
         .limit(50)
         .toArray();
       return res.json(entries);
     }
-    // Fallback — strip userId before sending
+    // Fallback
     const sorted = [...leaderboardFallback]
-      .sort((a, b) => b.embers - a.embers || b.level - a.level)
-      .slice(0, 50)
-      .map(({ userId: _uid, ...pub }) => pub);
+      .sort((a, b) => (b.prestige || 0) - (a.prestige || 0) || b.embers - a.embers || b.level - a.level)
+      .slice(0, 50);
     res.json(sorted);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -151,7 +150,7 @@ app.get('/api/v1/leaderboard', async (_req, res) => {
 });
 
 app.post('/api/v1/leaderboard', async (req, res) => {
-  const { displayName, userId, level, totalScrollTimeMs, embers } = req.body;
+  const { displayName, userId, level, totalScrollTimeMs, embers, prestige } = req.body;
 
   if (!displayName) {
     return res.status(400).json({ error: 'Display name is required' });
@@ -165,6 +164,7 @@ app.post('/api/v1/leaderboard', async (req, res) => {
     level: level || 1,
     totalScrollTimeMs: totalScrollTimeMs || 0,
     embers: embers || 0,
+    prestige: prestige || 0,
     lastUpdate: Date.now()
   };
 
